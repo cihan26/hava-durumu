@@ -1,0 +1,59 @@
+﻿<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#0f172a"><title>Özel Hava Durumu</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-512.png"><style>
+:root{--bg:#0f172a;--card:#1e293b;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--good:#22c55e;--warn:#eab308;--bad:#ef4444}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);padding:16px;max-width:500px;margin:0 auto;padding-bottom:40px}
+.search-bar{display:flex;gap:8px;margin-bottom:16px}
+.search-bar input{flex:1;background:var(--card);border:1px solid #334155;color:var(--text);padding:12px;border-radius:12px;font-size:15px;outline:none}
+.search-bar button{background:var(--accent);color:#0f172a;border:none;padding:0 16px;border-radius:12px;font-weight:700}
+.gps-btn{background:var(--card)!important;color:var(--accent)!important;border:1px solid #334155!important;font-size:18px}
+.main-card{background:linear-gradient(135deg,#1e293b,#0f172a);border:1px solid #334155;border-radius:20px;padding:24px;text-align:center;margin-bottom:16px}
+.city-name{font-size:22px;font-weight:700;margin-bottom:4px}.weather-desc{color:var(--accent);font-size:15px;margin-bottom:16px}
+.temp-display{font-size:64px;font-weight:800;line-height:1;margin-bottom:16px}
+.details-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:rgba(15,23,42,.5);padding:12px;border-radius:14px}
+.detail-item span{display:block;font-size:12px;color:var(--muted)}.detail-item strong{font-size:15px}
+.advice-card{background:var(--card);border-left:4px solid var(--accent);border-radius:14px;padding:16px;margin-bottom:16px}
+.advice-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.badge{padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700;color:#0f172a}
+.section-title{font-size:14px;font-weight:700;margin:12px 0 8px;color:var(--muted)}
+.hourly-scroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.hour-box{background:var(--card);border:1px solid #334155;border-radius:14px;padding:12px;min-width:72px;text-align:center}
+.hour-box span{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.daily-list{background:var(--card);border-radius:16px;padding:8px 16px;border:1px solid #334155}
+.daily-row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #334155;font-size:14px}
+.daily-row:last-child{border:none}.min-temp{color:var(--muted);margin-left:10px}
+</style></head><body>
+<div class="search-bar"><input id="cityInput" placeholder="Şehir ara..."><button onclick="searchCity()">Ara</button><button class="gps-btn" onclick="getLocation()">📍</button></div>
+<div class="main-card"><div class="city-name" id="cityName">Eskişehir, Tepebaşı</div><div class="weather-desc" id="weatherDesc">Yükleniyor...</div><div class="temp-display" id="currentTemp">--°</div><div class="details-grid"><div class="detail-item"><span>Hissedilen</span><strong id="feelsLike">--°</strong></div><div class="detail-item"><span>Rüzgar</span><strong id="windSpeed">-- km/s</strong></div><div class="detail-item"><span>Nem</span><strong id="humidity">--%</strong></div></div></div>
+<div class="advice-card" id="adviceCard"><div class="advice-header"><strong>🚴 Sürüş & Dış Mekan Analizi</strong><span class="badge" id="rideBadge">...</span></div><div id="adviceText" style="font-size:14px">Hesaplanıyor...</div></div>
+<div class="section-title">SAATLİK TAHMİN</div><div class="hourly-scroll" id="hourlyContainer"></div>
+<div class="section-title">7 GÜNLÜK TAHMİN</div><div class="daily-list" id="dailyContainer"></div>
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+const codes={0:"Açık ☀️",1:"Az Bulutlu 🌤️",2:"Parçalı Bulutlu ⛅",3:"Kapalı ☁️",45:"Sisli 🌫️",51:"Çiseleme 🌦️",61:"Hafif Yağmur 🌧️",63:"Yağmurlu 🌧️",65:"Şiddetli Yağmur ⛈️",71:"Hafif Kar 🌨️",73:"Kar Yağışlı ❄️",80:"Sağanak 🌦️",95:"Fırtına ⛈️"};
+async function fetchWeather(lat,lon,label){
+  document.getElementById('cityName').innerText=label;
+  const u=`https://open-meteo.com{lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m&daily=temperature_2m_max,temperature_2m_min&timezone=auto`;
+  const r=await fetch(u);const d=await r.json();
+  const c=d.current,t=Math.round(c.temperature_2m),w=Math.round(c.wind_speed_10m),cd=c.weather_code;
+  document.getElementById('currentTemp').innerText=t+'°';
+  document.getElementById('feelsLike').innerText=Math.round(c.apparent_temperature)+'°';
+  document.getElementById('windSpeed').innerText=w+' km/s';
+  document.getElementById('humidity').innerText='%'+c.relative_humidity_2m;
+  document.getElementById('weatherDesc').innerText=codes[cd]||"Bulutlu";
+  const b=document.getElementById('rideBadge'),a=document.getElementById('adviceText'),crd=document.getElementById('adviceCard');
+  if(cd>=51||w>30||t<2){b.innerText="Riskli";b.style.background="var(--bad)";crd.style.borderLeftColor="var(--bad)";a.innerText=`Rüzgar ${w} km/s, sıcaklık ${t}°C. Dış mekan ve sürüş için uygun değil.`;}
+  else if(w>18||t<10){b.innerText="Dikkatli Olun";b.style.background="var(--warn)";crd.style.borderLeftColor="var(--warn)";a.innerText=`Hava ${t}°C, rüzgar ${w} km/s. Rüzgar kesici kıyafet önerilir.`;}
+  else{b.innerText="İdeal";b.style.background="var(--good)";crd.style.borderLeftColor="var(--good)";a.innerText=`Sıcaklık ${t}°C, rüzgar sakin (${w} km/s). Dışarı çıkmak için harika.`;}
+  const hd=document.getElementById('hourlyContainer');hd.innerHTML='';const nh=new Date().getHours();
+  for(let i=nh;i<nh+24;i++){if(!d.hourly.time[i])break;hd.innerHTML+=`<div class="hour-box"><span>${d.hourly.time[i].split('T')[1]}</span><strong>${Math.round(d.hourly.temperature_2m[i])}°</strong></div>`;}
+  const dd=document.getElementById('dailyContainer');dd.innerHTML='';const days=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+  for(let i=0;i<d.daily.time.length;i++){const dt=new Date(d.daily.time[i]);dd.innerHTML+=`<div class="daily-row"><span>${i===0?'Bugün':days[dt.getDay()]}</span><div><strong>${Math.round(d.daily.temperature_2m_max[i])}°</strong><span class="min-temp">${Math.round(d.daily.temperature_2m_min[i])}°</span></div></div>`;}
+}
+async function searchCity(){
+  const q=document.getElementById('cityInput').value.trim();if(!q)return;
+  const r=await fetch(`https://open-meteo.com{encodeURIComponent(q)}&count=1&language=tr&format=json`);
+  const d=await r.json();if(d.results&&d.results[0]){const l=d.results[0];fetchWeather(l.latitude,l.longitude,`${l.name}, ${l.admin1||l.country}`);}else alert("Şehir bulunamadı");
+}
+function getLocation(){navigator.geolocation.getCurrentPosition(p=>fetchWeather(p.coords.latitude,p.coords.longitude,"GPS Konumunuz"),()=>alert("Konum izni yok"));}
+fetchWeather(39.7767,30.5206,"Eskişehir, Tepebaşı");
+</script></body></html>
