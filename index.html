@@ -60,27 +60,30 @@ body{background:var(--bg);color:var(--text);padding:16px;max-width:500px;margin:
 <div class="section-title">7 GÜNLÜK TAHMİN</div>
 <div class="daily-list" id="dailyContainer"></div>
 <script>
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}
+const API_BASE = "https://" + "api." + "open-meteo" + ".com/v1/forecast";
+const GEO_BASE = "https://" + "geocoding-api." + "open-meteo" + ".com/v1/search";
 const codes={0:"Açık ☀️",1:"Az Bulutlu 🌤️",2:"Parçalı Bulutlu ⛅",3:"Kapalı ☁️",45:"Sisli 🌫️",51:"Çiseleme 🌦️",61:"Hafif Yağmur 🌧️",63:"Yağmurlu 🌧️",65:"Şiddetli Yağmur ⛈️",71:"Hafif Kar 🌨️",73:"Kar Yağışlı ❄️",80:"Sağanak 🌦️",95:"Fırtına ⛈️"};
+
 async function fetchWeather(lat,lon,label){
   try{
     document.getElementById('cityName').innerText=label;
     document.getElementById('weatherDesc').innerText="Veriler çekiliyor...";
-    const u="https://open-meteo.com"+lat+"&longitude="+lon+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m&daily=temperature_2m_max,temperature_2m_min&timezone=auto";
-    const r=await fetch(u);
-    const d=await r.json();
-    const c=d.current;
-    const t=Math.round(c.temperature_2m);
-    const w=Math.round(c.wind_speed_10m);
-    const cd=c.weather_code;
-    document.getElementById('currentTemp').innerText=t+"°";
-    document.getElementById('feelsLike').innerText=Math.round(c.apparent_temperature)+"°";
-    document.getElementById('windSpeed').innerText=w+" km/s";
-    document.getElementById('humidity').innerText="%"+c.relative_humidity_2m;
-    document.getElementById('weatherDesc').innerText=codes[cd]||"Bulutlu";
-    const b=document.getElementById('rideBadge');
-    const a=document.getElementById('adviceText');
-    const crd=document.getElementById('adviceCard');
+    const u = API_BASE + "?latitude=" + lat + "&longitude=" + lon + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m&daily=temperature_2m_max,temperature_2m_min&timezone=auto";
+    const r = await fetch(u);
+    if(!r.ok) throw new Error("Sunucu hatası: " + r.status);
+    const d = await r.json();
+    const c = d.current;
+    const t = Math.round(c.temperature_2m);
+    const w = Math.round(c.wind_speed_10m);
+    const cd = c.weather_code;
+    document.getElementById('currentTemp').innerText = t + "°";
+    document.getElementById('feelsLike').innerText = Math.round(c.apparent_temperature) + "°";
+    document.getElementById('windSpeed').innerText = w + " km/s";
+    document.getElementById('humidity').innerText = "%" + c.relative_humidity_2m;
+    document.getElementById('weatherDesc').innerText = codes[cd] || "Bulutlu";
+    const b = document.getElementById('rideBadge');
+    const a = document.getElementById('adviceText');
+    const crd = document.getElementById('adviceCard');
     if(cd>=51||w>30||t<2){
       b.innerText="Riskli";b.style.background="var(--bad)";crd.style.borderLeftColor="var(--bad)";
       a.innerText="Rüzgar "+w+" km/s, sıcaklık "+t+"°C. Dış mekan ve sürüş için uygun değil.";
@@ -117,7 +120,7 @@ async function fetchWeather(lat,lon,label){
 async function searchCity(){
   const q=document.getElementById('cityInput').value.trim();
   if(!q)return;
-  const r=await fetch("https://open-meteo.com"+encodeURIComponent(q)+"&count=1&language=tr&format=json");
+  const r=await fetch(GEO_BASE + "?name=" + encodeURIComponent(q) + "&count=1&language=tr&format=json");
   const d=await r.json();
   if(d.results&&d.results[0]){
     const l=d.results[0];
